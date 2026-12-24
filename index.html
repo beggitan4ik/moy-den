@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Мой день — личный трекер</title>
+  <style>
+    :root {
+      --bg: #f6f5f2;
+      --card: #ffffff;
+      --text: #1c1d21;
+      --muted: #666a73;
+      --accent: #2f6f5e;
+      --accent-soft: #e5f1ed;
+      --border: #e3e5e8;
+      --danger: #b43b3b;
+    }
+    [data-theme="night"] {
+      --bg: #121417;
+      --card: #1b1e24;
+      --text: #eef0f4;
+      --muted: #9aa1ad;
+      --accent: #58b39a;
+      --accent-soft: #1e332d;
+      --border: #2c313b;
+    }
+    [data-theme="rose"] {
+      --bg: #fbf4f6;
+      --card: #ffffff;
+      --text: #2a1d22;
+      --muted: #7a616a;
+      --accent: #a64b6b;
+      --accent-soft: #f7e6ec;
+      --border: #ecd9e0;
+    }
+    [data-theme="sand"] {
+      --bg: #f5efe6;
+      --card: #fffdf9;
+      --text: #28221b;
+      --muted: #73685c;
+      --accent: #9a6328;
+      --accent-soft: #f5eadb;
+      --border: #e6d9c7;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 72px;
+    }
+    header {
+      position: sticky; top: 0; z-index: 10;
+      background: var(--card); border-bottom: 1px solid var(--border);
+      padding: 12px 16px; display: flex; align-items: center; gap: 12px;
+    }
+    .avatar {
+      width: 40px; height: 40px; border-radius: 50%;
+      background: var(--accent-soft); color: var(--accent);
+      display: grid; place-items: center; font-weight: 700; overflow: hidden;
+      flex-shrink: 0;
+    }
+    .avatar img { width: 100%; height: 100%; object-fit: cover; }
+    main { max-width: 780px; margin: 16px auto; padding: 0 14px; display: grid; gap: 14px; }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 14px;
+    }
+    h2 { margin: 0 0 10px; font-size: 16px; }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+    input, select, textarea, button {
+      font: inherit; border-radius: 10px; border: 1px solid var(--border);
+      padding: 9px 11px; background: var(--bg); color: var(--text);
+    }
+    textarea { width: 100%; min-height: 92px; resize: vertical; }
+    button { cursor: pointer; background: var(--card); }
+    button.primary { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 600; }
+    button.chip.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 600; }
+    .muted { color: var(--muted); font-size: 13px; }
+    .item { display: flex; justify-content: space-between; gap: 10px; padding: 8px 0; border-top: 1px solid var(--border); font-size: 14px; }
+    .tabs {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      background: var(--card); border-top: 1px solid var(--border);
+      display: grid; grid-template-columns: repeat(4, 1fr); z-index: 10;
+    }
+    .tabs button { border: 0; border-radius: 0; background: transparent; padding: 12px 6px; font-size: 13px; }
+    .tabs button.active { color: var(--accent); font-weight: 700; box-shadow: inset 0 2px 0 var(--accent); }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; }
+    .kpi { background: var(--accent-soft); color: var(--accent); padding: 10px 12px; border-radius: 12px; font-weight: 700; }
+    .hidden { display: none; }
+    .skip { opacity: .55; text-decoration: line-through; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="avatar" id="avatarBox">МД</div>
+    <div>
+      <div style="font-weight:700">Мой день</div>
+      <div class="muted" id="subStatus">Локальное хранилище · 0 ₽/Kč</div>
+    </div>
+  </header>
+
+  <main>
+    <section id="tab-finance">
+      <div class="card">
+        <h2>Ручной ввод траты</h2>
+        <div class="row">
+          <input id="mTitle" placeholder="Название (например, крем, кофе)" style="flex:1;min-width:150px" />
+          <input id="mAmount" type="number" step="0.01" placeholder="Сумма" style="width:110px" />
+          <select id="mCat">
+            <option>Продукты</option>
+            <option>Здоровье / Красота</option>
+            <option>Быт / Коммуналка</option>
+            <option>Кафе / Перекус</option>
+            <option>Прочее</option>
+          </select>
+          <button class="primary" onclick="addManual()">Добавить</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Разбор позиций чека (тара игнорируется)</h2>
+        <textarea id="receiptText" placeholder="Вставь строки чека, например:&#10;JOG. BILY 24.90&#10;ZALOHA PET 3.00&#10;LEKARNA IBALGIN 119.00"></textarea>
+        <div class="row" style="margin-top:8px">
+          <button class="primary" onclick="parseReceipt()">Разобрать и сохранить</button>
+          <span class="muted">Автопропуск: záloha, vratný obal, pet, deposit</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Сводка по категориям</h2>
+        <div class="grid-2" id="summary"></div>
+        <div id="expensesList" style="margin-top:10px"></div>
+      </div>
+    </section>
+
+    <section id="tab-health" class="hidden">
+      <div class="card">
+        <h2>Эмоции и ЖКТ</h2>
+        <div class="row" id="emotions"></div>
+        <div class="row">
+          <button class="chip" data-tag="Боль" onclick="toggleTag(this)">Боль</button>
+          <button class="chip" data-tag="Запор" onclick="toggleTag(this)">Запор</button>
+        </div>
+        <div class="row">
+          <input id="bpSys" type="number" placeholder="Давление верх" style="width:130px" />
+          <input id="bpDia" type="number" placeholder="Давление низ" style="width:130px" />
+          <input id="headache" type="number" min="0" max="10" placeholder="Голова 0-10" style="width:130px" />
+          <button class="primary" onclick="saveHealth()">Сохранить запись</button>
+        </div>
+        <div id="healthList"></div>
+      </div>
+    </section>
+
+    <section id="tab-water" class="hidden">
+      <div class="card">
+        <h2>Фильтр воды (30 дней)</h2>
+        <p class="muted" id="filterInfo">Старт не задан</p>
+        <div class="row">
+          <button class="primary" onclick="resetFilter()">Сбросить счётчик на 30 дней</button>
+          <button onclick="addWater(250)">+250 мл</button>
+          <button onclick="addWater(500)">+500 мл</button>
+        </div>
+        <div class="kpi" id="waterTotal">Сегодня: 0 мл</div>
+      </div>
+    </section>
+
+    <section id="tab-style" class="hidden">
+      <div class="card">
+        <h2>Тема и аватарка</h2>
+        <div class="row">
+          <button onclick="setTheme('')">Светлая</button>
+          <button onclick="setTheme('night')">Тёмная</button>
+          <button onclick="setTheme('rose')">Роза</button>
+          <button onclick="setTheme('sand')">Песок</button>
+        </div>
+        <div class="row">
+          <input type="file" accept="image/*" onchange="setAvatar(event)" />
+        </div>
+        <div class="row">
+          <button onclick="exportJson()">Экспорт JSON</button>
+          <button onclick="document.getElementById('importFile').click()">Импорт JSON</button>
+          <input id="importFile" type="file" accept="application/json" class="hidden" onchange="importJson(event)" />
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="tabs">
+    <button class="active" data-tab="finance" onclick="switchTab('finance', this)">Траты</button>
+    <button data-tab="health" onclick="switchTab('health', this)">Здоровье</button>
+    <button data-tab="water" onclick="switchTab('water', this)">Вода</button>
+    <button data-tab="style" onclick="switchTab('style', this)">Стиль</button>
+  </nav>
+
+  <script>
+    const KEY = 'moy_den_v1';
+    const EMOS = ['Спокойствие','Радость','Усталость','Раздражение','Тревога','Грусть'];
+    const SKIP_RE = /(z[aá]loha|vratn[yý]\s*obal|pet\b|deposit|t[aá]ra)/i;
+    const RULES = [
+      { re: /(lekar|lék|aptek|ibalgin|vitam|krem|krém|šampon|kosmet|zubn)/i, cat: 'Здоровье / Красота' },
+      { re: /(k[aá]v|espresso|cappuccino|latte|burger|pizza)/i, cat: 'Кафе / Перекус' },
+      { re: /(jar|praci|čistič|toalet|hygien|elektř|plyn|voda)/i, cat: 'Быт / Коммуналка' }
+    ];
+
+    let state = JSON.parse(localStorage.getItem(KEY) || 'null') || {
+      theme: '', avatar: '', expenses: [], health: [],
+      emotion: 'Спокойствие', tags: [], waterDate: today(), waterMl: 0, filterStart: Date.now()
+    };
+    function today() { return new Date().toISOString().slice(0,10); }
+    function save() {
+      if (state.waterDate !== today()) { state.waterDate = today(); state.waterMl = 0; }
+      localStorage.setItem(KEY, JSON.stringify(state));
+      render();
+    }
+    function switchTab(id, btn) {
+      document.querySelectorAll('main > section').forEach(s => s.classList.add('hidden'));
+      document.getElementById('tab-' + id).classList.remove('hidden');
+      document.querySelectorAll('.tabs button').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    }
+    function addManual() {
+      const title = mTitle.value.trim();
+      const amount = parseFloat(mAmount.value);
+      if (!title || !amount) return;
+      state.expenses.unshift({ id: Date.now(), title, amount, cat: mCat.value, skip: false, date: today() });
+      mTitle.value = ''; mAmount.value = ''; save();
+    }
+    function parseReceipt() {
+      const lines = receiptText.value.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      for (const line of lines) {
+        const m = line.match(/^(.*?)\s+(-?\d+(?:[.,]\d{1,2})?)$/);
+        const title = m ? m[1].trim() : line;
+        const amount = m ? parseFloat(m[2].replace(',', '.')) : 0;
+        const skip = SKIP_RE.test(line);
+        let cat = 'Продукты';
+        for (const r of RULES) if (r.re.test(line)) { cat = r.cat; break; }
+        state.expenses.unshift({ id: Date.now() + Math.random(), title, amount, cat, skip, date: today() });
+      }
+      receiptText.value = ''; save();
+    }
+    function toggleTag(btn) {
+      const t = btn.dataset.tag;
+      state.tags = state.tags.includes(t) ? state.tags.filter(x => x !== t) : [...state.tags, t];
+      save();
+    }
+    function saveHealth() {
+      state.health.unshift({
+        date: new Date().toLocaleString('ru-RU'),
+        emotion: state.emotion,
+        tags: [...state.tags],
+        bp: (bpSys.value && bpDia.value) ? `${bpSys.value}/${bpDia.value}` : '',
+        headache: headache.value || ''
+      });
+      bpSys.value = bpDia.value = headache.value = '';
+      state.tags = []; save();
+    }
+    function resetFilter() { state.filterStart = Date.now(); save(); }
+    function addWater(ml) { if (state.waterDate !== today()) { state.waterDate = today(); state.waterMl = 0; } state.waterMl += ml; save(); }
+    function setTheme(t) { state.theme = t; save(); }
+    function setAvatar(e) {
+      const f = e.target.files[0]; if (!f) return;
+      const r = new FileReader(); r.onload = () => { state.avatar = r.result; save(); }; r.readAsDataURL(f);
+    }
+    function exportJson() {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' }));
+      a.download = `moy-den-${today()}.json`; a.click();
+    }
+    function importJson(e) {
+      const f = e.target.files[0]; if (!f) return;
+      const r = new FileReader(); r.onload = () => { state = { ...state, ...JSON.parse(r.result) }; save(); }; r.readAsText(f);
+    }
+    function render() {
+      document.documentElement.dataset.theme = state.theme || '';
+      avatarBox.innerHTML = state.avatar ? `<img src="${state.avatar}" alt="" />` : 'МД';
+      const cats = ['Продукты','Здоровье / Красота','Быт / Коммуналка','Кафе / Перекус','Прочее'];
+      const sums = Object.fromEntries(cats.map(c => [c, 0]));
+      state.expenses.forEach(e => { if (!e.skip) sums[e.cat] = (sums[e.cat] || 0) + (e.amount || 0); });
+      summary.innerHTML = cats.map(c => `<div class="kpi">${c}: ${sums[c].toFixed(2)}</div>`).join('');
+      expensesList.innerHTML = state.expenses.slice(0, 30).map(e =>
+        `<div class="item ${e.skip ? 'skip' : ''}"><span><b>${e.cat}</b> · ${e.title} <span class="muted">${e.date}</span></span><span>${e.skip ? 'тара' : e.amount.toFixed(2)}</span></div>`
+      ).join('') || '<div class="muted">Пока пусто</div>';
+
+      emotions.innerHTML = EMOS.map(em =>
+        `<button class="chip ${state.emotion === em ? 'active' : ''}" onclick="state.emotion='${em}';save()">${em}</button>`
+      ).join('');
+      document.querySelectorAll('[data-tag]').forEach(b => b.classList.toggle('active', state.tags.includes(b.dataset.tag)));
+      healthList.innerHTML = state.health.slice(0, 15).map(h =>
+        `<div class="item"><span>${h.date} · <b>${h.emotion}</b> ${h.tags.join(', ')}</span><span>${h.bp} ${h.headache ? 'г:' + h.headache : ''}</span></div>`
+      ).join('');
+
+      const days = Math.floor((Date.now() - state.filterStart) / 86400000);
+      filterInfo.textContent = `Прошло дней: ${days} · Осталось примерно: ${Math.max(0, 30 - days)} дн.`;
+      waterTotal.textContent = `Сегодня (${state.waterDate}): ${state.waterMl} мл`;
+    }
+    render();
+  </script>
+</body>
+</html>
