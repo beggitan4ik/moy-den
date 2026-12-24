@@ -7,386 +7,552 @@
   <script defer src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <style>
     :root {
-      --bg: #f6f5f2;
+      --bg: #f6f2ea;
       --card: #ffffff;
-      --text: #1c1d21;
-      --muted: #666a73;
-      --accent: #2f6f5e;
-      --accent-soft: #e5f1ed;
-      --border: #e3e5e8;
+      --soft: #f3eee4;
+      --text: #22201d;
+      --muted: #6c665d;
+      --accent: #2d6a5a;
+      --accent-soft: #e4f1ec;
+      --border: #e7dfd1;
+      --blue: #2f7de1;
+      --blue-soft: #eaf2fd;
       --danger: #b43b3b;
+      --shadow: 0 10px 28px rgba(34, 32, 29, 0.06);
     }
     [data-theme="night"] {
       --bg: #121417;
-      --card: #1b1e24;
+      --card: #1b1f25;
+      --soft: #232830;
       --text: #eef0f4;
       --muted: #9aa1ad;
       --accent: #58b39a;
-      --accent-soft: #1e332d;
-      --border: #2c313b;
+      --accent-soft: #1d322c;
+      --border: #2d333d;
+      --blue: #6aa6ff;
+      --blue-soft: #1b2a40;
+      --shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
     }
     [data-theme="rose"] {
-      --bg: #fbf4f6;
+      --bg: #faf2f5;
       --card: #ffffff;
-      --text: #2a1d22;
-      --muted: #7a616a;
+      --soft: #f7eaef;
+      --text: #2b1d23;
+      --muted: #7b606a;
       --accent: #a64b6b;
-      --accent-soft: #f7e6ec;
-      --border: #ecd9e0;
-    }
-    [data-theme="sand"] {
-      --bg: #f5efe6;
-      --card: #fffdf9;
-      --text: #28221b;
-      --muted: #73685c;
-      --accent: #9a6328;
-      --accent-soft: #f5eadb;
-      --border: #e6d9c7;
+      --accent-soft: #fae6ed;
+      --border: #edd8e0;
+      --shadow: 0 10px 28px rgba(95, 36, 58, 0.06);
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
-      padding-bottom: 76px;
+      padding-bottom: 88px;
     }
-    header {
-      position: sticky; top: 0; z-index: 10;
-      background: var(--card); border-bottom: 1px solid var(--border);
-      padding: 12px 16px; display: flex; align-items: center; gap: 12px;
+    .wrap { max-width: 520px; margin: 0 auto; padding: 14px; display: grid; gap: 14px; }
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      background: var(--card); border: 1px solid var(--border); border-radius: 24px;
+      padding: 14px 18px; box-shadow: var(--shadow);
     }
-    .avatar {
-      width: 40px; height: 40px; border-radius: 50%;
-      background: var(--accent-soft); color: var(--accent);
-      display: grid; place-items: center; font-weight: 700; overflow: hidden;
-      flex-shrink: 0;
+    .topbar h1 { margin: 0; font-size: 26px; line-height: 1.1; font-weight: 700; }
+    .topbar .sub { color: var(--muted); font-size: 14px; margin-top: 3px; }
+    .badge-btn {
+      width: 48px; height: 48px; border-radius: 50%; border: 1px solid var(--border);
+      background: var(--accent-soft); color: var(--accent); display: grid; place-items: center;
+      font-size: 20px; cursor: pointer; flex-shrink: 0; overflow: hidden; padding: 0;
     }
-    .avatar img { width: 100%; height: 100%; object-fit: cover; }
-    main { max-width: 780px; margin: 14px auto; padding: 0 12px; display: grid; gap: 12px; }
+    .badge-btn img { width: 100%; height: 100%; object-fit: cover; }
     .card {
-      background: var(--card); border: 1px solid var(--border);
-      border-radius: 14px; padding: 14px;
+      background: var(--card); border: 1px solid var(--border); border-radius: 24px;
+      padding: 18px; box-shadow: var(--shadow);
     }
-    h2 { margin: 0 0 10px; font-size: 16px; }
-    .row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; align-items: stretch; }
-    input, select, textarea, button {
-      font: inherit; border-radius: 10px; border: 1px solid var(--border);
-      padding: 10px 12px; background: var(--bg); color: var(--text);
-      min-width: 0;
-    }
-    .field-grow { flex: 1 1 200px; }
-    .field-amt { flex: 0 0 120px; }
-    .field-cat { flex: 1 1 180px; }
-    textarea { width: 100%; min-height: 110px; resize: vertical; }
-    button { cursor: pointer; background: var(--card); }
-    button.primary { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 600; }
-    button.danger { color: var(--danger); border-color: transparent; background: transparent; padding: 4px 8px; }
-    button.chip.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 600; }
+    .card-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; }
+    .card-title { margin: 0; font-size: 19px; font-weight: 700; }
     .muted { color: var(--muted); font-size: 13px; }
-    .item {
-      display: flex; justify-content: space-between; align-items: flex-start;
-      gap: 10px; padding: 9px 0; border-top: 1px solid var(--border); font-size: 14px;
+    .pill-btn {
+      border: 1px solid var(--border); background: var(--soft); color: var(--text);
+      border-radius: 14px; padding: 9px 14px; font: inherit; font-weight: 600; cursor: pointer;
     }
-    .item-meta { min-width: 0; overflow-wrap: anywhere; }
-    .item-right { display: flex; align-items: center; gap: 6px; white-space: nowrap; font-weight: 600; }
-    .tabs {
-      position: fixed; bottom: 0; left: 0; right: 0;
-      background: var(--card); border-top: 1px solid var(--border);
-      display: grid; grid-template-columns: repeat(4, 1fr); z-index: 10;
+    .pill-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .pill-btn.blue { background: var(--blue-soft); border-color: transparent; color: var(--blue); }
+    .pill-btn.ghost { background: transparent; border-color: transparent; color: var(--muted); padding: 6px 8px; }
+    .filter-row { display: flex; align-items: center; gap: 12px; }
+    .drop-icon {
+      width: 46px; height: 46px; border-radius: 16px; background: var(--blue-soft);
+      color: var(--blue); display: grid; place-items: center; font-size: 20px; flex-shrink: 0;
     }
-    .tabs button { border: 0; border-radius: 0; background: transparent; padding: 13px 6px; font-size: 13px; }
-    .tabs button.active { color: var(--accent); font-weight: 700; box-shadow: inset 0 2px 0 var(--accent); }
-    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); gap: 8px; }
-    .kpi {
-      background: var(--accent-soft); color: var(--accent);
-      padding: 10px 12px; border-radius: 12px;
-      display: flex; justify-content: space-between; gap: 8px; align-items: baseline;
-      font-size: 14px;
+    .progress {
+      height: 8px; border-radius: 999px; background: var(--soft); overflow: hidden; margin-top: 12px;
     }
-    .kpi strong { white-space: nowrap; }
-    .preview-img {
-      width: 100%; max-height: 240px; object-fit: contain;
-      border-radius: 10px; border: 1px solid var(--border); background: var(--bg);
-      margin-bottom: 8px;
+    .progress > div { height: 100%; background: var(--blue); border-radius: 999px; transition: width .25s ease; }
+    .big-num { font-size: 36px; font-weight: 700; letter-spacing: -0.02em; }
+    .drink-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 14px 0; }
+    .drink-stat {
+      background: var(--soft); border-radius: 16px; padding: 10px 6px; text-align: center; font-size: 12px;
     }
-    .hidden { display: none; }
+    .drink-stat b { display: block; font-size: 15px; margin-top: 4px; }
+    .add-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .add-btn {
+      border: 1px solid var(--border); border-radius: 16px; padding: 13px 10px;
+      font: inherit; font-weight: 600; cursor: pointer; background: var(--card); color: var(--text);
+    }
+    .add-btn.water { background: #eef5ff; color: #1e5ec9; border-color: #d6e6ff; }
+    .add-btn.tea { background: #edf7f1; color: #236b49; border-color: #cfe8d9; }
+    .add-btn.coffee { background: #fbf4e8; color: #8a561a; border-color: #efe0c5; }
+    .add-btn.other { background: #f4effd; color: #633fb8; border-color: #e2d8f8; }
+    .wheel-wrap { display: grid; place-items: center; gap: 12px; }
+    .wheel { width: 270px; height: 270px; max-width: 100%; }
+    .wheel path { cursor: pointer; transition: opacity .15s ease, transform .15s ease; transform-origin: 150px 150px; }
+    .wheel path:hover { opacity: .9; }
+    .wheel path.active { stroke: var(--text); stroke-width: 3; }
+    .emo-box {
+      width: 100%; background: var(--soft); border-radius: 18px; padding: 14px; text-align: center;
+    }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+    .chip {
+      border: 1px solid var(--border); background: var(--card); color: var(--text);
+      border-radius: 999px; padding: 8px 14px; font: inherit; font-size: 14px; cursor: pointer;
+    }
+    .chip.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 600; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .span-2 { grid-column: 1 / -1; }
+    input, select, textarea {
+      width: 100%; font: inherit; border: 1px solid var(--border); background: var(--soft);
+      color: var(--text); border-radius: 16px; padding: 12px 14px; min-width: 0;
+    }
+    textarea { min-height: 98px; resize: vertical; }
+    .upload-box {
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      width: 100%; border: 1.5px dashed var(--border); background: var(--soft);
+      border-radius: 18px; padding: 14px; font-weight: 600; cursor: pointer;
+    }
+    .preview { width: 100%; max-height: 220px; object-fit: contain; border-radius: 16px; margin-top: 10px; border: 1px solid var(--border); }
+    .summary-row {
+      display: flex; justify-content: space-between; align-items: center;
+      background: var(--soft); border-radius: 16px; padding: 13px 16px; margin-top: 10px;
+    }
+    .list-item {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      padding: 11px 0; border-top: 1px solid var(--border); font-size: 14px;
+    }
     .skip { opacity: .55; text-decoration: line-through; }
-    @media (max-width: 520px) {
-      .field-amt { flex: 1 1 100%; }
+    .hidden { display: none; }
+    .nav {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
+      background: var(--card); border-top: 1px solid var(--border);
+      display: grid; grid-template-columns: repeat(4, 1fr); padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+    }
+    .nav button {
+      border: 0; background: transparent; color: var(--muted); font: inherit;
+      font-size: 11px; display: flex; flex-direction: column; align-items: center; gap: 3px;
+      padding: 6px 2px; cursor: pointer; border-radius: 14px;
+    }
+    .nav button span.ico { font-size: 20px; line-height: 1; }
+    .nav button.active { color: var(--accent); font-weight: 700; background: var(--accent-soft); }
+    @media (max-width: 420px) {
+      .topbar h1 { font-size: 22px; }
+      .form-grid { grid-template-columns: 1fr; }
     }
   </style>
 </head>
 <body>
-  <header>
-    <div class="avatar" id="avatarBox">МД</div>
-    <div>
-      <div style="font-weight:700">Мой день</div>
-      <div class="muted" id="subStatus">Локальное хранилище · 0.00</div>
-    </div>
-  </header>
+  <div class="wrap">
+    <header class="topbar">
+      <div>
+        <h1>Мой день</h1>
+        <div class="sub" id="dateLabel"></div>
+      </div>
+      <button class="badge-btn" onclick="openTab('settings')" title="Тема и бэкап" id="avatarBtn">🌿</button>
+    </header>
 
-  <main>
-    <section id="tab-finance">
+    <section id="tab-today">
       <div class="card">
-        <h2>Ручной ввод траты</h2>
-        <div class="row">
-          <input id="mTitle" class="field-grow" placeholder="Название (крем, кофе)" />
-          <input id="mAmount" class="field-amt" type="number" step="0.01" placeholder="Сумма" />
-          <select id="mCat" class="field-cat">
-            <option>Продукты</option>
-            <option>Здоровье / Красота</option>
-            <option>Быт / Коммуналка</option>
-            <option>Кафе / Перекус</option>
-            <option>Прочее</option>
+        <div class="filter-row">
+          <div class="drop-icon">💧</div>
+          <div style="flex:1;min-width:0">
+            <div style="font-weight:700;font-size:17px">Фильтр кувшина</div>
+            <div class="muted" id="filterText">Осталось 30 дн. (из 30)</div>
+          </div>
+          <button class="pill-btn blue" onclick="resetFilter()">Заменила</button>
+        </div>
+        <div class="progress"><div id="filterBar" style="width:100%"></div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div style="display:flex;align-items:center;gap:8px">
+            <span style="font-size:20px">🥤</span>
+            <h2 class="card-title">Жидкость</h2>
+          </div>
+          <button class="pill-btn ghost" onclick="undoDrink()">Отменить</button>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px">
+          <div><span class="big-num" id="totalMl">0</span> <span class="muted">мл</span></div>
+          <div class="muted">Цель: 4 500 мл</div>
+        </div>
+        <div class="progress"><div id="waterBar" style="width:0%"></div></div>
+
+        <div class="drink-grid">
+          <div class="drink-stat">💧 Вода<b id="ml-water">0</b></div>
+          <div class="drink-stat">🍵 Чай<b id="ml-tea">0</b></div>
+          <div class="drink-stat">☕ Кофе<b id="ml-coffee">0</b></div>
+          <div class="drink-stat">🧃 Другое<b id="ml-other">0</b></div>
+        </div>
+        <div class="add-grid">
+          <button class="add-btn water" onclick="addDrink('water',250)">💧 +250 мл Вода</button>
+          <button class="add-btn tea" onclick="addDrink('tea',250)">🍵 +250 мл Чай</button>
+          <button class="add-btn coffee" onclick="addDrink('coffee',250)">☕ +250 мл Кофе</button>
+          <button class="add-btn other" onclick="addDrink('other',250)">🧃 +250 мл Другое</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 class="card-title" style="margin-bottom:8px">Сводка за сегодня</h2>
+        <div class="summary-row"><span class="muted">Жидкость</span><b id="sumWater">0 мл</b></div>
+        <div class="summary-row"><span class="muted">Головная боль</span><b id="sumHead">Не болит</b></div>
+        <div class="summary-row"><span class="muted">Давление</span><b id="sumBp">—</b></div>
+        <div class="summary-row"><span class="muted">Чувства</span><b id="sumEmo">—</b></div>
+        <div class="summary-row"><span class="muted">ЖКТ</span><b id="sumGut">—</b></div>
+        <div class="summary-row"><span class="muted">Траты без тары</span><b id="sumSpend">0 Kč</b></div>
+      </div>
+    </section>
+
+    <section id="tab-feelings" class="hidden">
+      <div class="card">
+        <h2 class="card-title">Колесо чувств</h2>
+        <div class="muted" style="margin-bottom:10px">Нажми на сектор, затем выбери оттенок</div>
+        <div class="wheel-wrap">
+          <svg class="wheel" viewBox="0 0 300 300" id="wheelSvg"></svg>
+          <div class="emo-box" id="emoPicked">Выбери базовую эмоцию на колесе</div>
+        </div>
+        <div class="chips" id="nuances"></div>
+      </div>
+
+      <div class="card">
+        <h2 class="card-title">ЖКТ, голова и давление</h2>
+        <div class="chips" id="gutChips">
+          <button class="chip" data-gut="Спокойно" onclick="toggleGut(this)">Спокойно</button>
+          <button class="chip" data-gut="Боль" onclick="toggleGut(this)">Боль</button>
+          <button class="chip" data-gut="Вздутие" onclick="toggleGut(this)">Вздутие</button>
+          <button class="chip" data-gut="Запор" onclick="toggleGut(this)">Запор</button>
+        </div>
+        <div class="form-grid">
+          <input id="bpSys" type="number" placeholder="Давление верх" />
+          <input id="bpDia" type="number" placeholder="Давление низ" />
+          <input id="headScore" type="number" min="0" max="10" placeholder="Голова 0–10" class="span-2" />
+          <button class="pill-btn primary span-2" onclick="saveHealth()">Сохранить запись</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-receipts" class="hidden">
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">Быстрая трата без чека</h2>
+          <span class="pill-btn blue">Kč</span>
+        </div>
+        <div class="form-grid">
+          <input id="qAmount" type="number" step="0.01" placeholder="Сумма, Kč" />
+          <select id="qCat">
+            <option>🛒 Продукты</option>
+            <option>🧴 Химия / Быт</option>
+            <option>💊 Здоровье</option>
+            <option>☕ Кафе</option>
+            <option>✨ Прочее</option>
           </select>
-          <button class="primary" onclick="addManual()">Добавить</button>
+          <input id="qNote" placeholder="Заметка (например, кофе)" />
+          <button class="pill-btn primary" onclick="addQuick()">Добавить</button>
         </div>
       </div>
 
       <div class="card">
-        <h2>Чек по фото (черновик OCR)</h2>
-        <div class="row">
-          <label class="primary" style="display:inline-flex;align-items:center;gap:6px;padding:10px 14px;border-radius:10px;cursor:pointer;">
-            Сфотографировать / выбрать чек
-            <input id="receiptPhoto" type="file" accept="image/*" capture="environment" class="hidden" onchange="onPhotoSelected(event)" />
-          </label>
-          <button id="ocrBtn" onclick="runOcr()" disabled>Распознать текст</button>
+        <div class="card-head">
+          <h2 class="card-title">Разбор чека по группам</h2>
+          <span class="muted">Продукты / Химия / Здоровье</span>
         </div>
-        <img id="receiptPreview" class="preview-img hidden" alt="Превью чека" />
-        <div class="muted" id="ocrStatus" style="margin-bottom:8px">
-          Локальный OCR лучше работает на чешском/английском. Перед сохранением проверь строки в поле ниже.
+        <label class="upload-box">
+          📷 Загрузить фото чека
+          <input id="photoInput" type="file" accept="image/*" capture="environment" class="hidden" onchange="onPhoto(event)" />
+        </label>
+        <img id="photoPreview" class="preview hidden" alt="Превью чека" />
+        <div class="form-grid" style="margin-top:10px">
+          <button class="pill-btn" onclick="runOcr()" id="ocrBtn" disabled>🔍 Распознать фото</button>
+          <button class="pill-btn" onclick="fillDemo()">✨ Пример чека</button>
+          <input id="rDate" type="date" class="span-2" />
         </div>
-        <textarea id="receiptText" placeholder="Здесь появится текст чека (или вставь вручную):&#10;JOG. BILY 24.90&#10;ZALOHA PET 3.00&#10;LEKARNA IBALGIN 119.00"></textarea>
-        <div class="row" style="margin-top:8px">
-          <button class="primary" onclick="parseReceipt()">Разобрать и сохранить</button>
-          <span class="muted">Автопропуск тары: záloha, vratný obal, pet, deposit</span>
-        </div>
-      </div>
-
-      <div class="card">
-        <h2>Сводка по категориям</h2>
-        <div class="grid-2" id="summary"></div>
-        <div id="expensesList" style="margin-top:10px"></div>
+        <div class="muted" id="ocrStatus" style="margin:8px 0">Тара (záloha, vratný obal, PET, deposit) помечается и не идёт в итог.</div>
+        <textarea id="receiptLines" placeholder="JOG. BILY 24.90&#10;ZALOHA PET 3.00&#10;LEKARNA IBALGIN 119.00"></textarea>
+        <button class="pill-btn primary" style="width:100%;margin-top:10px" onclick="parseReceipt()">Разобрать и сохранить</button>
+        <div id="expenseList" style="margin-top:12px"></div>
       </div>
     </section>
 
-    <section id="tab-health" class="hidden">
+    <section id="tab-history" class="hidden">
       <div class="card">
-        <h2>Эмоции и ЖКТ</h2>
-        <div class="row" id="emotions"></div>
-        <div class="row">
-          <button class="chip" data-tag="Боль" onclick="toggleTag(this)">Боль</button>
-          <button class="chip" data-tag="Запор" onclick="toggleTag(this)">Запор</button>
-        </div>
-        <div class="row">
-          <input id="bpSys" type="number" placeholder="Давление верх" class="field-amt" />
-          <input id="bpDia" type="number" placeholder="Давление низ" class="field-amt" />
-          <input id="headache" type="number" min="0" max="10" placeholder="Голова 0-10" class="field-amt" />
-          <button class="primary" onclick="saveHealth()">Сохранить запись</button>
-        </div>
-        <div id="healthList"></div>
+        <h2 class="card-title">История самочувствия</h2>
+        <div id="healthHistory" style="margin-top:8px"></div>
       </div>
     </section>
 
-    <section id="tab-water" class="hidden">
+    <section id="tab-settings" class="hidden">
       <div class="card">
-        <h2>Фильтр воды (30 дней)</h2>
-        <p class="muted" id="filterInfo">Старт не задан</p>
-        <div class="row">
-          <button class="primary" onclick="resetFilter()">Сбросить счётчик на 30 дней</button>
-          <button onclick="addWater(250)">+250 мл</button>
-          <button onclick="addWater(500)">+500 мл</button>
+        <h2 class="card-title">Тема и резервная копия</h2>
+        <div class="chips">
+          <button class="chip" onclick="setTheme('')">Тёплый крем</button>
+          <button class="chip" onclick="setTheme('night')">Ночь</button>
+          <button class="chip" onclick="setTheme('rose')">Роза</button>
         </div>
-        <div class="kpi" id="waterTotal"><span>Сегодня: 0 мл</span></div>
-      </div>
-    </section>
-
-    <section id="tab-style" class="hidden">
-      <div class="card">
-        <h2>Тема и бэкап</h2>
-        <div class="row">
-          <button onclick="setTheme('')">Светлая</button>
-          <button onclick="setTheme('night')">Тёмная</button>
-          <button onclick="setTheme('rose')">Роза</button>
-          <button onclick="setTheme('sand')">Песок</button>
-        </div>
-        <div class="row">
-          <input type="file" accept="image/*" onchange="setAvatar(event)" />
-        </div>
-        <div class="row">
-          <button onclick="exportJson()">Экспорт JSON</button>
-          <button onclick="document.getElementById('importFile').click()">Импорт JSON</button>
-          <input id="importFile" type="file" accept="application/json" class="hidden" onchange="importJson(event)" />
+        <div class="form-grid" style="margin-top:10px">
+          <button class="pill-btn" onclick="exportBackup()">Экспорт JSON</button>
+          <button class="pill-btn" onclick="document.getElementById('importInput').click()">Импорт JSON</button>
+          <input id="importInput" type="file" accept="application/json" class="hidden" onchange="importBackup(event)" />
         </div>
       </div>
     </section>
-  </main>
+  </div>
 
-  <nav class="tabs">
-    <button class="active" data-tab="finance" onclick="switchTab('finance', this)">Траты</button>
-    <button data-tab="health" onclick="switchTab('health', this)">Здоровье</button>
-    <button data-tab="water" onclick="switchTab('water', this)">Вода</button>
-    <button data-tab="style" onclick="switchTab('style', this)">Стиль</button>
+  <nav class="nav">
+    <button class="active" data-tab="today" onclick="openTab('today')"><span class="ico">☀️</span>Сегодня</button>
+    <button data-tab="feelings" onclick="openTab('feelings')"><span class="ico">🎨</span>Чувства и ЖКТ</button>
+    <button data-tab="receipts" onclick="openTab('receipts')"><span class="ico">🧾</span>Чеки и итоги</button>
+    <button data-tab="history" onclick="openTab('history')"><span class="ico">📅</span>История</button>
   </nav>
 
   <script>
-    const KEY = 'moy_den_v1';
-    const EMOS = ['Спокойствие','Радость','Усталость','Раздражение','Тревога','Грусть'];
+    const STORAGE_KEY = 'moy_den_v2';
+    const SECTORS = [
+      { name: 'Радость', color: '#ffe082', nuances: ['Лёгкость', 'Благодарность', 'Вдохновение'] },
+      { name: 'Спокойствие', color: '#9ce6c2', nuances: ['Ровно', 'Уютно', 'Принятие'] },
+      { name: 'Грусть', color: '#b5d4ff', nuances: ['Тихая грусть', 'Ностальгия', 'Опустошение'] },
+      { name: 'Тревога', color: '#d7c5ff', nuances: ['Напряжение', 'Суета', 'Сомнения'] },
+      { name: 'Злость', color: '#ffc2c2', nuances: ['Раздражение', 'Досада', 'Нетерпение'] },
+      { name: 'Усталость', color: '#e2e4ea', nuances: ['Сонливость', 'Выгорание', 'Тяжесть'] }
+    ];
     const SKIP_RE = /(z[aá]loha|vratn[yý]\s*obal|pet\b|deposit|t[aá]ra)/i;
-    const RULES = [
-      { re: /(lekar|lék|aptek|ibalgin|vitam|krem|krém|šampon|kosmet|zubn)/i, cat: 'Здоровье / Красота' },
-      { re: /(k[aá]v|espresso|cappuccino|latte|burger|pizza)/i, cat: 'Кафе / Перекус' },
-      { re: /(jar|praci|čistič|toalet|hygien|elektř|plyn|voda)/i, cat: 'Быт / Коммуналка' }
+    const CAT_RULES = [
+      { re: /(lekar|lék|aptek|ibalgin|vitam|krem|krém|šampon|zubn)/i, cat: '💊 Здоровье' },
+      { re: /(jar|praci|čistič|toalet|hygien|mýdlo)/i, cat: '🧴 Химия / Быт' },
+      { re: /(k[aá]v|espresso|cappuccino|latte|burger|pizza)/i, cat: '☕ Кафе' }
     ];
 
-    let photoFile = null;
-    let state = JSON.parse(localStorage.getItem(KEY) || 'null') || {
-      theme: '', avatar: '', expenses: [], health: [],
-      emotion: 'Спокойствие', tags: [], waterDate: today(), waterMl: 0, filterStart: Date.now()
+    const todayStr = () => new Date().toISOString().slice(0, 10);
+    let photoBlob = null;
+    let state = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null') || {
+      theme: '',
+      filterStart: Date.now(),
+      drinksDate: todayStr(),
+      drinks: { water: 0, tea: 0, coffee: 0, other: 0 },
+      drinkLog: [],
+      emotion: '',
+      nuance: '',
+      gut: [],
+      health: [],
+      expenses: []
     };
+    if (state.drinksDate !== todayStr()) {
+      state.drinksDate = todayStr();
+      state.drinks = { water: 0, tea: 0, coffee: 0, other: 0 };
+      state.drinkLog = [];
+    }
+    rDate.value = todayStr();
 
-    function today() { return new Date().toISOString().slice(0,10); }
     function save() {
-      if (state.waterDate !== today()) { state.waterDate = today(); state.waterMl = 0; }
-      localStorage.setItem(KEY, JSON.stringify(state));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       render();
     }
-    function switchTab(id, btn) {
-      document.querySelectorAll('main > section').forEach(s => s.classList.add('hidden'));
-      document.getElementById('tab-' + id).classList.remove('hidden');
-      document.querySelectorAll('.tabs button').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
+    function openTab(name) {
+      document.querySelectorAll('.wrap > section').forEach(s => s.classList.add('hidden'));
+      document.getElementById('tab-' + name).classList.remove('hidden');
+      document.querySelectorAll('.nav button').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
     }
-    function addManual() {
-      const title = mTitle.value.trim();
-      const amount = parseFloat(mAmount.value);
-      if (!title || !amount) return;
-      state.expenses.unshift({ id: Date.now(), title, amount, cat: mCat.value, skip: false, date: today() });
-      mTitle.value = ''; mAmount.value = ''; save();
-    }
-    function deleteExpense(id) {
-      state.expenses = state.expenses.filter(e => e.id !== id);
+    function resetFilter() { state.filterStart = Date.now(); save(); }
+    function addDrink(type, ml) {
+      state.drinks[type] = (state.drinks[type] || 0) + ml;
+      state.drinkLog.push({ type, ml });
       save();
     }
-    function onPhotoSelected(e) {
-      const f = e.target.files[0];
-      if (!f) return;
-      photoFile = f;
-      receiptPreview.src = URL.createObjectURL(f);
-      receiptPreview.classList.remove('hidden');
-      ocrBtn.disabled = false;
-      ocrStatus.textContent = 'Фото загружено. Нажми «Распознать текст».';
+    function undoDrink() {
+      const last = state.drinkLog.pop();
+      if (!last) return;
+      state.drinks[last.type] = Math.max(0, (state.drinks[last.type] || 0) - last.ml);
+      save();
     }
-    async function runOcr() {
-      if (!photoFile || !window.Tesseract) {
-        ocrStatus.textContent = 'OCR-библиотека ещё не загрузилась — проверь интернет или вставь текст вручную.';
-        return;
-      }
-      ocrBtn.disabled = true;
-      ocrStatus.textContent = 'Распознаю чек... (первый запуск может занять 10–20 сек)';
-      try {
-        const res = await Tesseract.recognize(photoFile, 'ces+eng', {
-          logger: m => {
-            if (m.status === 'recognizing text') {
-              ocrStatus.textContent = `Распознавание: ${Math.round(m.progress * 100)}%`;
-            }
-          }
-        });
-        const cleaned = res.data.text
-          .split(/\r?\n/)
-          .map(l => l.replace(/\s+/g, ' ').trim())
-          .filter(l => /\d+[.,]\d{1,2}/.test(l))
-          .join('\n');
-        receiptText.value = cleaned || res.data.text.trim();
-        ocrStatus.textContent = 'Готово: проверь строки и нажми «Разобрать и сохранить».';
-      } catch (err) {
-        ocrStatus.textContent = 'Не удалось прочитать фото локально — вставь строки вручную.';
-      } finally {
-        ocrBtn.disabled = false;
-      }
-    }
-    function parseReceipt() {
-      const lines = receiptText.value.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-      for (const line of lines) {
-        const m = line.match(/^(.*?)\s+(-?\d+(?:[.,]\d{1,2}))(?:\s*[A-Za-z Kč€]+)?$/);
-        const title = m ? m[1].trim() : line;
-        const amount = m ? parseFloat(m[2].replace(',', '.')) : 0;
-        const skip = SKIP_RE.test(line);
-        let cat = 'Продукты';
-        for (const r of RULES) if (r.re.test(line)) { cat = r.cat; break; }
-        state.expenses.unshift({ id: Date.now() + Math.random(), title, amount, cat, skip, date: today() });
-      }
-      receiptText.value = ''; save();
-    }
-    function toggleTag(btn) {
-      const t = btn.dataset.tag;
-      state.tags = state.tags.includes(t) ? state.tags.filter(x => x !== t) : [...state.tags, t];
+    function toggleGut(btn) {
+      const g = btn.dataset.gut;
+      state.gut = state.gut.includes(g) ? state.gut.filter(x => x !== g) : [...state.gut, g];
       save();
     }
     function saveHealth() {
       state.health.unshift({
         date: new Date().toLocaleString('ru-RU'),
-        emotion: state.emotion,
-        tags: [...state.tags],
-        bp: (bpSys.value && bpDia.value) ? `${bpSys.value}/${bpDia.value}` : '',
-        headache: headache.value || ''
+        emotion: state.emotion || '—',
+        nuance: state.nuance || '',
+        gut: [...state.gut],
+        bp: (bpSys.value && bpDia.value) ? `${bpSys.value}/${bpDia.value}` : '—',
+        head: headScore.value === '' ? null : Number(headScore.value)
       });
-      bpSys.value = bpDia.value = headache.value = '';
-      state.tags = []; save();
+      bpSys.value = bpDia.value = headScore.value = '';
+      state.gut = [];
+      save();
+      openTab('history');
     }
-    function resetFilter() { state.filterStart = Date.now(); save(); }
-    function addWater(ml) { if (state.waterDate !== today()) { state.waterDate = today(); state.waterMl = 0; } state.waterMl += ml; save(); }
+    function addQuick() {
+      const amt = parseFloat(qAmount.value);
+      if (!amt) return;
+      state.expenses.unshift({
+        id: Date.now(),
+        title: qNote.value.trim() || 'Трата',
+        amount: amt,
+        cat: qCat.value,
+        date: rDate.value || todayStr(),
+        skip: false
+      });
+      qAmount.value = qNote.value = '';
+      save();
+    }
+    function onPhoto(e) {
+      const f = e.target.files[0];
+      if (!f) return;
+      photoBlob = f;
+      photoPreview.src = URL.createObjectURL(f);
+      photoPreview.classList.remove('hidden');
+      ocrBtn.disabled = false;
+      ocrStatus.textContent = 'Фото загружено. Нажми «Распознать фото».';
+    }
+    async function runOcr() {
+      if (!photoBlob || !window.Tesseract) return;
+      ocrBtn.disabled = true;
+      ocrStatus.textContent = 'Читаю чек...';
+      try {
+        const res = await Tesseract.recognize(photoBlob, 'ces+eng');
+        receiptLines.value = res.data.text.split(/\r?\n/).map(s => s.trim()).filter(Boolean).join('\n');
+        ocrStatus.textContent = 'Проверь строки и нажми «Разобрать и сохранить».';
+      } catch {
+        ocrStatus.textContent = 'Не вышло прочитать — впиши строки вручную.';
+      } finally {
+        ocrBtn.disabled = false;
+      }
+    }
+    function fillDemo() {
+      receiptLines.value = 'JOG. BILY 24.90\nZALOHA PET 3.00\nLEKARNA IBALGIN 119.00\nJAR PLATINUM 89.00';
+    }
+    function parseReceipt() {
+      const date = rDate.value || todayStr();
+      const lines = receiptLines.value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+      for (const line of lines) {
+        const m = line.match(/^(.*?)\s+(-?\d+(?:[.,]\d{1,2}))(?:\s*[A-Za-z Kč€]+)?$/);
+        const title = m ? m[1].trim() : line;
+        const amount = m ? parseFloat(m[2].replace(',', '.')) : 0;
+        const skip = SKIP_RE.test(line);
+        let cat = '🛒 Продукты';
+        for (const r of CAT_RULES) if (r.re.test(line)) { cat = r.cat; break; }
+        state.expenses.unshift({ id: Date.now() + Math.random(), title, amount, cat, date, skip });
+      }
+      receiptLines.value = '';
+      save();
+    }
+    function delExpense(id) {
+      state.expenses = state.expenses.filter(e => e.id !== id);
+      save();
+    }
     function setTheme(t) { state.theme = t; save(); }
-    function setAvatar(e) {
-      const f = e.target.files[0]; if (!f) return;
-      const r = new FileReader(); r.onload = () => { state.avatar = r.result; save(); }; r.readAsDataURL(f);
-    }
-    function exportJson() {
+    function exportBackup() {
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' }));
-      a.download = `moy-den-${today()}.json`; a.click();
+      a.download = `moy-den-${todayStr()}.json`;
+      a.click();
     }
-    function importJson(e) {
+    function importBackup(e) {
       const f = e.target.files[0]; if (!f) return;
-      const r = new FileReader(); r.onload = () => { state = { ...state, ...JSON.parse(r.result) }; save(); }; r.readAsText(f);
+      const r = new FileReader();
+      r.onload = () => { state = { ...state, ...JSON.parse(r.result) }; save(); };
+      r.readAsText(f);
     }
+
+    function renderWheel() {
+      const cx = 150, cy = 150, rOuter = 138, rInner = 46;
+      let html = '';
+      SECTORS.forEach((s, i) => {
+        const a1 = (i * 60 - 90) * Math.PI / 180;
+        const a2 = ((i + 1) * 60 - 90) * Math.PI / 180;
+        const x1o = cx + rOuter * Math.cos(a1), y1o = cy + rOuter * Math.sin(a1);
+        const x2o = cx + rOuter * Math.cos(a2), y2o = cy + rOuter * Math.sin(a2);
+        const x2i = cx + rInner * Math.cos(a2), y2i = cy + rInner * Math.sin(a2);
+        const x1i = cx + rInner * Math.cos(a1), y1i = cy + rInner * Math.sin(a1);
+        const mid = (i * 60 - 60) * Math.PI / 180;
+        const tx = cx + 96 * Math.cos(mid), ty = cy + 96 * Math.sin(mid);
+        const active = state.emotion === s.name ? 'active' : '';
+        html += `<path class="${active}" d="M ${x1o} ${y1o} A ${rOuter} ${rOuter} 0 0 1 ${x2o} ${y2o} L ${x2i} ${y2i} A ${rInner} ${rInner} 0 0 0 ${x1i} ${y1i} Z" fill="${s.color}" onclick="pickEmotion('${s.name}')"/>`;
+        html += `<text x="${tx}" y="${ty}" text-anchor="middle" dominant-baseline="middle" font-size="13" font-weight="700" fill="#22201d" pointer-events="none">${s.name}</text>`;
+      });
+      html += `<circle cx="${cx}" cy="${cy}" r="${rInner - 2}" fill="var(--card)" stroke="var(--border)" stroke-width="2"/>`;
+      html += `<text x="${cx}" y="${cy}" text-anchor="middle" dominant-baseline="middle" font-size="12" fill="var(--muted)">Как я?</text>`;
+      wheelSvg.innerHTML = html;
+
+      const sec = SECTORS.find(x => x.name === state.emotion);
+      emoPicked.textContent = sec
+        ? `Эмоция: ${sec.name}${state.nuance ? ' · ' + state.nuance : ''}`
+        : 'Выбери базовую эмоцию на колесе';
+      nuances.innerHTML = sec
+        ? sec.nuances.map(n => `<button class="chip ${state.nuance === n ? 'active' : ''}" onclick="state.nuance='${n}';save()">${n}</button>`).join('')
+        : '';
+    }
+    function pickEmotion(name) {
+      state.emotion = name;
+      state.nuance = '';
+      save();
+    }
+
     function render() {
       document.documentElement.dataset.theme = state.theme || '';
-      avatarBox.innerHTML = state.avatar ? `<img src="${state.avatar}" alt="" />` : 'МД';
-      const cats = ['Продукты','Здоровье / Красота','Быт / Коммуналка','Кафе / Перекус','Прочее'];
-      const sums = Object.fromEntries(cats.map(c => [c, 0]));
-      let total = 0;
-      state.expenses.forEach(e => {
-        if (!e.skip) {
-          const val = e.amount || 0;
-          sums[e.cat] = (sums[e.cat] || 0) + val;
-          total += val;
-        }
-      });
-      subStatus.textContent = `Локальное хранилище · ${total.toFixed(2)}`;
-      summary.innerHTML = cats.map(c => `<div class="kpi"><span>${c}</span><strong>${sums[c].toFixed(2)}</strong></div>`).join('');
-      expensesList.innerHTML = state.expenses.slice(0, 40).map(e =>
-        `<div class="item ${e.skip ? 'skip' : ''}">
-          <div class="item-meta"><b>${e.cat}</b> · ${e.title} <span class="muted">${e.date}</span></div>
-          <div class="item-right">
-            <span>${e.skip ? 'тара' : (e.amount || 0).toFixed(2)}</span>
-            <button class="danger" onclick="deleteExpense(${e.id})" title="Удалить">✕</button>
+      dateLabel.textContent = new Date().toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' });
+
+      const elapsed = Math.floor((Date.now() - state.filterStart) / 86400000);
+      const left = Math.max(0, 30 - elapsed);
+      filterText.textContent = `Осталось ${left} дн. (из 30)`;
+      filterBar.style.width = `${(left / 30) * 100}%`;
+
+      const d = state.drinks;
+      const sumMl = (d.water || 0) + (d.tea || 0) + (d.coffee || 0) + (d.other || 0);
+      totalMl.textContent = sumMl;
+      waterBar.style.width = `${Math.min(100, (sumMl / 4500) * 100)}%`;
+      document.getElementById('ml-water').textContent = d.water || 0;
+      document.getElementById('ml-tea').textContent = d.tea || 0;
+      document.getElementById('ml-coffee').textContent = d.coffee || 0;
+      document.getElementById('ml-other').textContent = d.other || 0;
+
+      renderWheel();
+      document.querySelectorAll('[data-gut]').forEach(b => b.classList.toggle('active', state.gut.includes(b.dataset.gut)));
+
+      const spend = state.expenses.filter(e => !e.skip).reduce((a, b) => a + (b.amount || 0), 0);
+      const lastH = state.health[0];
+      sumWater.textContent = `${sumMl} мл`;
+      sumHead.textContent = lastH && lastH.head ? `${lastH.head}/10` : 'Не болит';
+      sumBp.textContent = lastH ? lastH.bp : '—';
+      sumEmo.textContent = state.emotion ? `${state.emotion}${state.nuance ? ' · ' + state.nuance : ''}` : '—';
+      sumGut.textContent = state.gut.length ? state.gut.join(', ') : (lastH && lastH.gut.length ? lastH.gut.join(', ') : '—');
+      sumSpend.textContent = `${spend.toFixed(2)} Kč`;
+
+      expenseList.innerHTML = state.expenses.slice(0, 30).map(e =>
+        `<div class="list-item ${e.skip ? 'skip' : ''}">
+          <div><b>${e.cat}</b> · ${e.title} <span class="muted">${e.date}</span></div>
+          <div style="display:flex;align-items:center;gap:6px;white-space:nowrap">
+            <b>${e.skip ? 'тара' : (e.amount || 0).toFixed(2) + ' Kč'}</b>
+            <button class="pill-btn ghost" onclick="delExpense(${e.id})">✕</button>
           </div>
         </div>`
-      ).join('') || '<div class="muted">Пока пусто</div>';
+      ).join('') || '<div class="muted">Пока нет трат</div>';
 
-      emotions.innerHTML = EMOS.map(em =>
-        `<button class="chip ${state.emotion === em ? 'active' : ''}" onclick="state.emotion='${em}';save()">${em}</button>`
-      ).join('');
-      document.querySelectorAll('[data-tag]').forEach(b => b.classList.toggle('active', state.tags.includes(b.dataset.tag)));
-      healthList.innerHTML = state.health.slice(0, 15).map(h =>
-        `<div class="item"><div class="item-meta">${h.date} · <b>${h.emotion}</b> ${h.tags.join(', ')}</div><div class="item-right">${h.bp} ${h.headache ? 'г:' + h.headache : ''}</div></div>`
-      ).join('');
-
-      const days = Math.floor((Date.now() - state.filterStart) / 86400000);
-      filterInfo.textContent = `Прошло дней: ${days} · Осталось примерно: ${Math.max(0, 30 - days)} дн.`;
-      waterTotal.innerHTML = `<span>Сегодня (${state.waterDate}): ${state.waterMl} мл</span>`;
+      healthHistory.innerHTML = state.health.slice(0, 25).map(h =>
+        `<div class="list-item">
+          <div><b>${h.emotion}</b> ${h.nuance ? '· ' + h.nuance : ''} <span class="muted">${h.date}</span><div class="muted">ЖКТ: ${h.gut.join(', ') || '—'}</div></div>
+          <div style="text-align:right;white-space:nowrap"><div>${h.bp}</div><div class="muted">${h.head !== null ? 'Голова ' + h.head : ''}</div></div>
+        </div>`
+      ).join('') || '<div class="muted">Записей пока нет</div>';
     }
     render();
   </script>
