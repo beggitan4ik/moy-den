@@ -2,9 +2,13 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#f6f2ea" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <title>Мой день — личный трекер</title>
-  <script defer src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <link rel="manifest" href="manifest.json" />
   <style>
     :root {
       --bg: #f6f2ea;
@@ -124,13 +128,8 @@
       width: 100%; font: inherit; border: 1px solid var(--border); background: var(--soft);
       color: var(--text); border-radius: 16px; padding: 12px 14px; min-width: 0;
     }
+    input[readonly] { opacity: .85; }
     textarea { min-height: 98px; resize: vertical; }
-    .upload-box {
-      display: flex; align-items: center; justify-content: center; gap: 8px;
-      width: 100%; border: 1.5px dashed var(--border); background: var(--soft);
-      border-radius: 18px; padding: 14px; font-weight: 600; cursor: pointer;
-    }
-    .preview { width: 100%; max-height: 220px; object-fit: contain; border-radius: 16px; margin-top: 10px; border: 1px solid var(--border); }
     .summary-row {
       display: flex; justify-content: space-between; align-items: center;
       background: var(--soft); border-radius: 16px; padding: 13px 16px; margin-top: 10px;
@@ -139,12 +138,11 @@
       display: flex; justify-content: space-between; align-items: center; gap: 10px;
       padding: 11px 0; border-top: 1px solid var(--border); font-size: 14px;
     }
-    .skip { opacity: .55; text-decoration: line-through; }
     .hidden { display: none; }
     .nav {
       position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
       background: var(--card); border-top: 1px solid var(--border);
-      display: grid; grid-template-columns: repeat(4, 1fr); padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+      display: grid; grid-template-columns: repeat(3, 1fr); padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
     }
     .nav button {
       border: 0; background: transparent; color: var(--muted); font: inherit;
@@ -153,6 +151,52 @@
     }
     .nav button span.ico { font-size: 20px; line-height: 1; }
     .nav button.active { color: var(--accent); font-weight: 700; background: var(--accent-soft); }
+
+    /* Тамагочи */
+    .pet-card { display: flex; align-items: center; gap: 14px; }
+    .pet-svg {
+      width: 92px; height: 92px; flex-shrink: 0;
+      animation: pet-breathe 3.2s ease-in-out infinite;
+      transform-origin: 50% 90%;
+    }
+    .pet-svg.happy { animation: pet-bob 1.6s ease-in-out infinite; }
+    .pet-svg.sad { animation: pet-sag 3.6s ease-in-out infinite; }
+    .pet-svg.angry { animation: pet-shake 0.5s ease-in-out infinite; }
+    .pet-svg.anxious { animation: pet-jitter 0.9s ease-in-out infinite; }
+    @keyframes pet-breathe { 0%,100%{transform:scale(1)} 50%{transform:scale(1.03)} }
+    @keyframes pet-bob { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-5px)} }
+    @keyframes pet-sag { 0%,100%{transform:translateY(0) rotate(0)} 50%{transform:translateY(3px) rotate(-2deg)} }
+    @keyframes pet-shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-2px)} 75%{transform:translateX(2px)} }
+    @keyframes pet-jitter { 0%,100%{transform:rotate(0)} 50%{transform:rotate(2deg)} }
+    .pet-bubble {
+      flex: 1; background: var(--soft); border-radius: 18px; padding: 12px 14px; font-size: 14px;
+      position: relative;
+    }
+    .pet-bubble b { display: block; margin-bottom: 3px; }
+
+    /* График */
+    .chart-wrap { margin-top: 12px; }
+    .chart-svg { width: 100%; height: auto; display: block; }
+    .chart-legend { display: flex; gap: 14px; font-size: 12px; color: var(--muted); margin-top: 6px; }
+    .chart-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+    .corr-box {
+      background: var(--soft); border-radius: 16px; padding: 12px 14px; margin-top: 12px;
+      font-size: 13px; line-height: 1.45;
+    }
+    .corr-box b { color: var(--accent); }
+    .flag-low { color: var(--danger); font-weight: 700; }
+
+    /* Период */
+    .period-row { display: flex; gap: 8px; flex-wrap: wrap; margin: 4px 0 10px; }
+    .period-btn {
+      border: 1px solid var(--border); background: var(--card); color: var(--text);
+      border-radius: 999px; padding: 7px 14px; font: inherit; font-size: 13px; cursor: pointer;
+    }
+    .period-btn.active {
+      background: var(--accent-soft); border-color: var(--accent);
+      color: var(--accent); font-weight: 700;
+    }
+
     @media (max-width: 420px) {
       .topbar h1 { font-size: 22px; }
       .form-grid { grid-template-columns: 1fr; }
@@ -170,6 +214,14 @@
     </header>
 
     <section id="tab-today">
+      <div class="card pet-card">
+        <svg class="pet-svg" id="petSvg" viewBox="0 0 100 100" aria-label="Зверёк дня"></svg>
+        <div class="pet-bubble">
+          <b>Привет!</b>
+          <span id="petText">Я твой зверёк. Пей воду и записывай чувства.</span>
+        </div>
+      </div>
+
       <div class="card">
         <div class="filter-row">
           <div class="drop-icon">💧</div>
@@ -214,10 +266,9 @@
         <h2 class="card-title" style="margin-bottom:8px">Сводка за сегодня</h2>
         <div class="summary-row"><span class="muted">Жидкость</span><b id="sumWater">0 мл</b></div>
         <div class="summary-row"><span class="muted">Головная боль</span><b id="sumHead">Не болит</b></div>
-        <div class="summary-row"><span class="muted">Давление</span><b id="sumBp">—</b></div>
+        <div class="summary-row"><span class="muted">Атмосферное давление</span><b id="sumBp">—</b></div>
         <div class="summary-row"><span class="muted">Чувства</span><b id="sumEmo">—</b></div>
         <div class="summary-row"><span class="muted">ЖКТ</span><b id="sumGut">—</b></div>
-        <div class="summary-row"><span class="muted">Траты без тары</span><b id="sumSpend">0 Kč</b></div>
       </div>
     </section>
 
@@ -239,63 +290,44 @@
           <button class="chip" data-gut="Боль" onclick="toggleGut(this)">Боль</button>
           <button class="chip" data-gut="Вздутие" onclick="toggleGut(this)">Вздутие</button>
           <button class="chip" data-gut="Запор" onclick="toggleGut(this)">Запор</button>
+          <button class="chip" data-gut="Тошнота" onclick="toggleGut(this)">Тошнота</button>
+          <button class="chip" data-gut="Изжога" onclick="toggleGut(this)">Изжога</button>
+          <button class="chip" data-gut="Тяжесть" onclick="toggleGut(this)">Тяжесть</button>
+          <button class="chip" data-gut="Спазмы" onclick="toggleGut(this)">Спазмы</button>
+          <button class="chip" data-gut="Диарея" onclick="toggleGut(this)">Диарея</button>
+          <button class="chip" data-gut="Урчание" onclick="toggleGut(this)">Урчание</button>
         </div>
         <div class="form-grid">
-          <input id="bpSys" type="number" placeholder="Давление верх" />
-          <input id="bpDia" type="number" placeholder="Давление низ" />
+          <input id="atmoHpa" type="number" placeholder="Атмосферное давление (гПа)" class="span-2" />
+          <div class="muted span-2" id="atmoHint">Подтягиваю по геолокации…</div>
           <input id="headScore" type="number" min="0" max="10" placeholder="Голова 0–10" class="span-2" />
           <button class="pill-btn primary span-2" onclick="saveHealth()">Сохранить запись</button>
         </div>
       </div>
     </section>
 
-    <section id="tab-receipts" class="hidden">
-      <div class="card">
-        <div class="card-head">
-          <h2 class="card-title">Быстрая трата без чека</h2>
-          <span class="pill-btn blue">Kč</span>
-        </div>
-        <div class="form-grid">
-          <input id="qAmount" type="number" step="0.01" placeholder="Сумма, Kč" />
-          <select id="qCat">
-            <option>🛒 Продукты</option>
-            <option>🧴 Химия / Быт</option>
-            <option>💊 Здоровье</option>
-            <option>☕ Кафе</option>
-            <option>✨ Прочее</option>
-          </select>
-          <input id="qNote" placeholder="Заметка (например, кофе)" />
-          <button class="pill-btn primary" onclick="addQuick()">Добавить</button>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="card-head">
-          <h2 class="card-title">Разбор чека по группам</h2>
-          <span class="muted">Продукты / Химия / Здоровье</span>
-        </div>
-        <label class="upload-box">
-          📷 Загрузить фото чека
-          <input id="photoInput" type="file" accept="image/*" capture="environment" class="hidden" onchange="onPhoto(event)" />
-        </label>
-        <img id="photoPreview" class="preview hidden" alt="Превью чека" />
-        <div class="form-grid" style="margin-top:10px">
-          <button class="pill-btn" onclick="runOcr()" id="ocrBtn" disabled>🔍 Распознать фото</button>
-          <button class="pill-btn" onclick="fillDemo()">✨ Пример чека</button>
-          <button class="pill-btn blue span-2" type="button" onclick="document.getElementById('csvInput').click()">📥 Импорт CSV из таблицы</button>
-          <input id="csvInput" type="file" accept=".csv,text/csv" class="hidden" onchange="if(this.files[0]) importExpensesCsv(this.files[0])" />
-          <input id="rDate" type="date" class="span-2" />
-        </div>
-        <div class="muted" id="ocrStatus" style="margin:8px 0">Тара (záloha, vratný obal, PET, deposit) помечается и не идёт в итог.</div>
-        <textarea id="receiptLines" placeholder="JOG. BILY 24.90
-ZALOHA PET 3.00
-LEKARNA IBALGIN 119.00"></textarea>
-        <button class="pill-btn primary" style="width:100%;margin-top:10px" onclick="parseReceipt()">Разобрать и сохранить</button>
-        <div id="expenseList" style="margin-top:12px"></div>
-      </div>
-    </section>
-
     <section id="tab-history" class="hidden">
+      <div class="card">
+        <h2 class="card-title">Давление и головная боль</h2>
+        <div class="muted" style="margin-bottom:8px">Линия — атмосферное давление (гПа), столбики — голова (0–10)</div>
+
+        <div class="period-row" id="periodRow">
+          <button class="period-btn" data-days="7" onclick="setPeriod(7)">7 дней</button>
+          <button class="period-btn active" data-days="30" onclick="setPeriod(30)">30 дней</button>
+          <button class="period-btn" data-days="90" onclick="setPeriod(90)">90 дней</button>
+          <button class="period-btn" data-days="0" onclick="setPeriod(0)">Всё</button>
+        </div>
+
+        <div class="chart-wrap">
+          <svg class="chart-svg" id="chartSvg" viewBox="0 0 360 180" preserveAspectRatio="xMidYMid meet"></svg>
+          <div class="chart-legend">
+            <span><i style="background:#2f7de1"></i>Давление, гПа</span>
+            <span><i style="background:#b43b3b"></i>Голова, 0–10</span>
+          </div>
+          <div class="corr-box" id="corrBox">Пока мало данных для корреляции — добавьте несколько записей.</div>
+        </div>
+      </div>
+
       <div class="card">
         <h2 class="card-title">История самочувствия</h2>
         <div id="healthHistory" style="margin-top:8px"></div>
@@ -322,7 +354,6 @@ LEKARNA IBALGIN 119.00"></textarea>
   <nav class="nav">
     <button class="active" data-tab="today" onclick="openTab('today')"><span class="ico">☀️</span>Сегодня</button>
     <button data-tab="feelings" onclick="openTab('feelings')"><span class="ico">🎨</span>Чувства и ЖКТ</button>
-    <button data-tab="receipts" onclick="openTab('receipts')"><span class="ico">🧾</span>Чеки и итоги</button>
     <button data-tab="history" onclick="openTab('history')"><span class="ico">📅</span>История</button>
   </nav>
 
@@ -336,15 +367,8 @@ LEKARNA IBALGIN 119.00"></textarea>
       { name: 'Злость', color: '#ffc2c2', nuances: ['Раздражение', 'Досада', 'Нетерпение'] },
       { name: 'Усталость', color: '#e2e4ea', nuances: ['Сонливость', 'Выгорание', 'Тяжесть'] }
     ];
-    const SKIP_RE = /(z[aá]loha|vratn[yý]\s*obal|pet\b|deposit|t[aá]ra)/i;
-    const CAT_RULES = [
-      { re: /(lekar|lék|aptek|ibalgin|vitam|krem|krém|šampon|zubn)/i, cat: '💊 Здоровье' },
-      { re: /(jar|praci|čistič|toalet|hygien|mýdlo)/i, cat: '🧴 Химия / Быт' },
-      { re: /(k[aá]v|espresso|cappuccino|latte|burger|pizza)/i, cat: '☕ Кафе' }
-    ];
 
     const todayStr = () => new Date().toISOString().slice(0, 10);
-    let photoBlob = null;
     let state = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null') || {
       theme: '',
       filterStart: Date.now(),
@@ -355,14 +379,15 @@ LEKARNA IBALGIN 119.00"></textarea>
       nuance: '',
       gut: [],
       health: [],
-      expenses: []
+      periodDays: 30
     };
     if (state.drinksDate !== todayStr()) {
       state.drinksDate = todayStr();
       state.drinks = { water: 0, tea: 0, coffee: 0, other: 0 };
       state.drinkLog = [];
     }
-    rDate.value = todayStr();
+    if (!Array.isArray(state.health)) state.health = [];
+    if (typeof state.periodDays !== 'number') state.periodDays = 30;
 
     function save() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
@@ -390,134 +415,77 @@ LEKARNA IBALGIN 119.00"></textarea>
       state.gut = state.gut.includes(g) ? state.gut.filter(x => x !== g) : [...state.gut, g];
       save();
     }
+
+    // Атмосферное давление по геолокации
+    let atmoLoadedFor = '';
+    function getPosition() {
+      return new Promise((resolve, reject) => {
+        if (!navigator.geolocation) return reject(new Error('no geolocation'));
+        navigator.geolocation.getCurrentPosition(
+          (pos) => resolve({ lat: pos.coords.latitude, lon: pos.coords.longitude }),
+          (err) => reject(err),
+          { enableHighAccuracy: false, timeout: 10000, maximumAge: 600000 }
+        );
+      });
+    }
+    async function loadAtmo(force) {
+      const key = todayStr();
+      if (!force && atmoLoadedFor === key && state.atmoHpa) return;
+      atmoHint.textContent = 'Определяю местоположение…';
+      try {
+        const { lat, lon } = await getPosition();
+        const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=pressure_msl&timezone=auto`;
+        const res = await fetch(url);
+        const data = await res.json();
+        const hpa = data?.current?.pressure_msl;
+        if (typeof hpa === 'number') {
+          state.atmoHpa = Math.round(hpa);
+          atmoHpa.value = state.atmoHpa;
+          atmoHpa.readOnly = true;
+          atmoLoadedFor = key;
+          atmoHint.textContent = `Атмосферное давление: ${state.atmoHpa} гПа (по геолокации)`;
+          save();
+        } else {
+          throw new Error('no pressure');
+        }
+      } catch (e) {
+        atmoHpa.readOnly = false;
+        atmoHint.textContent = 'Не удалось получить по геолокации — введите вручную (гПа).';
+      }
+    }
+
     function saveHealth() {
+      const atmoVal = atmoHpa.value ? Number(atmoHpa.value) : null;
+      const now = new Date();
       state.health.unshift({
-        date: new Date().toLocaleString('ru-RU'),
+        iso: now.toISOString(),
+        date: now.toLocaleString('ru-RU'),
         emotion: state.emotion || '—',
         nuance: state.nuance || '',
         gut: [...state.gut],
-        bp: (bpSys.value && bpDia.value) ? `${bpSys.value}/${bpDia.value}` : '—',
+        atmoHpa: atmoVal,
         head: headScore.value === '' ? null : Number(headScore.value)
       });
-      bpSys.value = bpDia.value = headScore.value = '';
+      headScore.value = '';
       state.gut = [];
       save();
       openTab('history');
     }
-    function addQuick() {
-      const amt = parseFloat(qAmount.value);
-      if (!amt) return;
-      state.expenses.unshift({
-        id: Date.now(),
-        title: qNote.value.trim() || 'Трата',
-        amount: amt,
-        cat: qCat.value,
-        date: rDate.value || todayStr(),
-        skip: false
+
+    function setPeriod(days) {
+      state.periodDays = days;
+      save();
+    }
+    function getPeriodHealth() {
+      const days = state.periodDays || 0;
+      if (!days) return state.health;
+      const cutoff = Date.now() - days * 86400000;
+      return state.health.filter(h => {
+        const t = h.iso ? Date.parse(h.iso) : Date.parse(h.date);
+        return isNaN(t) ? true : t >= cutoff;
       });
-      qAmount.value = qNote.value = '';
-      save();
     }
-    function onPhoto(e) {
-      const f = e.target.files[0];
-      if (!f) return;
-      photoBlob = f;
-      photoPreview.src = URL.createObjectURL(f);
-      photoPreview.classList.remove('hidden');
-      ocrBtn.disabled = false;
-      ocrStatus.textContent = 'Фото загружено. Нажми «Распознать фото».';
-    }
-    async function runOcr() {
-      if (!photoBlob || !window.Tesseract) return;
-      ocrBtn.disabled = true;
-      ocrStatus.textContent = 'Читаю чек...';
-      try {
-        const res = await Tesseract.recognize(photoBlob, 'ces+eng');
-        receiptLines.value = res.data.text.split(/\r?\n/).map(s => s.trim()).filter(Boolean).join('\n');
-        ocrStatus.textContent = 'Проверь строки и нажми «Разобрать и сохранить».';
-      } catch {
-        ocrStatus.textContent = 'Не вышло прочитать — впиши строки вручную.';
-      } finally {
-        ocrBtn.disabled = false;
-      }
-    }
-    function fillDemo() {
-      receiptLines.value = 'JOG. BILY 24.90\nZALOHA PET 3.00\nLEKARNA IBALGIN 119.00\nJAR PLATINUM 89.00';
-    }
-    function parseReceipt() {
-      const date = rDate.value || todayStr();
-      const lines = receiptLines.value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
-      for (const line of lines) {
-        const m = line.match(/^(.*?)\s+(-?\d+(?:[.,]\d{1,2}))(?:\s*[A-Za-z Kč€]+)?$/);
-        const title = m ? m[1].trim() : line;
-        const amount = m ? parseFloat(m[2].replace(',', '.')) : 0;
-        const skip = SKIP_RE.test(line);
-        let cat = '🛒 Продукты';
-        for (const r of CAT_RULES) if (r.re.test(line)) { cat = r.cat; break; }
-        state.expenses.unshift({ id: Date.now() + Math.random(), title, amount, cat, date, skip });
-      }
-      receiptLines.value = '';
-      save();
-    }
-    function splitCsvRow(line, sep) {
-      const out = [];
-      let cur = '';
-      let quoted = false;
-      for (let i = 0; i < line.length; i++) {
-        const ch = line[i];
-        if (ch === '"') {
-          if (quoted && line[i + 1] === '"') { cur += '"'; i++; }
-          else quoted = !quoted;
-        } else if (ch === sep && !quoted) {
-          out.push(cur.trim());
-          cur = '';
-        } else {
-          cur += ch;
-        }
-      }
-      out.push(cur.trim());
-      return out;
-    }
-    function importExpensesCsv(file) {
-      const reader = new FileReader();
-      reader.onload = () => {
-        const text = String(reader.result || '').replace(/^\uFEFF/, '');
-        const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-        if (!lines.length) return;
-        const sep = lines[0].includes(';') ? ';' : ',';
-        const start = /^date\b/i.test(lines[0]) ? 1 : 0;
-        const existing = new Set((state.expenses || []).map(e => `${e.date}|${e.title}|${e.amount}`));
-        let added = 0;
 
-        for (let i = start; i < lines.length; i++) {
-          const [date, title, amtRaw, cat, depRaw] = splitCsvRow(lines[i], sep);
-          const amount = parseFloat((amtRaw || '').replace(',', '.'));
-          if (!title || Number.isNaN(amount)) continue;
-
-          const skip = depRaw === '1' || /^(true|yes|тара)$/i.test(depRaw || '') || SKIP_RE.test(title);
-          const key = `${date || ''}|${title}|${amount}`;
-          if (existing.has(key)) continue;
-
-          existing.add(key);
-          state.expenses.unshift({
-            id: Date.now() + Math.random(),
-            date: date || todayStr(),
-            title,
-            amount,
-            cat: cat || '🛒 Продукты',
-            skip
-          });
-          added++;
-        }
-        save();
-        ocrStatus.textContent = `Импортировано позиций из CSV: ${added}`;
-      };
-      reader.readAsText(file, 'utf-8');
-    }
-    function delExpense(id) {
-      state.expenses = state.expenses.filter(e => e.id !== id);
-      save();
-    }
     function setTheme(t) { state.theme = t; save(); }
     function exportBackup() {
       const a = document.createElement('a');
@@ -566,6 +534,134 @@ LEKARNA IBALGIN 119.00"></textarea>
       save();
     }
 
+    // Зверёк-тамагочи
+    const PET_MOODS = {
+      neutral: { eyes: 'open', mouth: 'smile', cls: '', text: 'Я твой зверёк. Пей воду и записывай чувства.' },
+      happy: { eyes: 'open', mouth: 'bigSmile', cls: 'happy', text: 'Ура! Ты молодец. Я рад вместе с тобой.' },
+      calm: { eyes: 'open', mouth: 'smile', cls: '', text: 'Спокойствие — это тоже хорошо. Дыши ровно.' },
+      sad: { eyes: 'open', mouth: 'sad', cls: 'sad', text: 'Грустно? Я рядом. Можно просто побыть так.' },
+      anxious: { eyes: 'open', mouth: 'wavy', cls: 'anxious', text: 'Тревожно? Давай медленно выдохнем вместе.' },
+      angry: { eyes: 'open', mouth: 'flat', cls: 'angry', text: 'Злость — тоже сигнал. Хочешь, запишем её?' },
+      tired: { eyes: 'half', mouth: 'flat', cls: 'sad', text: 'Ты устал(а). Вода и отдых сейчас важнее всего.' }
+    };
+    function moodFromState() {
+      if (state.emotion === 'Радость') return 'happy';
+      if (state.emotion === 'Спокойствие') return 'calm';
+      if (state.emotion === 'Грусть') return 'sad';
+      if (state.emotion === 'Тревога') return 'anxious';
+      if (state.emotion === 'Злость') return 'angry';
+      if (state.emotion === 'Усталость') return 'tired';
+      return 'neutral';
+    }
+    function renderPet() {
+      const moodKey = moodFromState();
+      const m = PET_MOODS[moodKey];
+      const svg = document.getElementById('petSvg');
+      const eyeL = m.eyes === 'half'
+        ? '<path d="M35 45 q6 3 12 0" stroke="#22201d" stroke-width="3" fill="none" stroke-linecap="round"/>'
+        : '<circle cx="41" cy="45" r="4" fill="#22201d"/>';
+      const eyeR = m.eyes === 'half'
+        ? '<path d="M53 45 q6 3 12 0" stroke="#22201d" stroke-width="3" fill="none" stroke-linecap="round"/>'
+        : '<circle cx="59" cy="45" r="4" fill="#22201d"/>';
+      let mouth = '';
+      if (m.mouth === 'smile') mouth = '<path d="M42 60 q8 6 16 0" stroke="#22201d" stroke-width="3" fill="none" stroke-linecap="round"/>';
+      else if (m.mouth === 'bigSmile') mouth = '<path d="M38 58 q12 10 24 0" stroke="#22201d" stroke-width="3" fill="none" stroke-linecap="round"/>';
+      else if (m.mouth === 'sad') mouth = '<path d="M42 64 q8 -6 16 0" stroke="#22201d" stroke-width="3" fill="none" stroke-linecap="round"/>';
+      else if (m.mouth === 'flat') mouth = '<line x1="42" y1="62" x2="58" y2="62" stroke="#22201d" stroke-width="3" stroke-linecap="round"/>';
+      else if (m.mouth === 'wavy') mouth = '<path d="M40 62 q5 -4 10 0 t10 0" stroke="#22201d" stroke-width="3" fill="none" stroke-linecap="round"/>';
+      svg.className = 'pet-svg ' + m.cls;
+      svg.innerHTML = `
+        <ellipse cx="50" cy="62" rx="34" ry="30" fill="#e4f1ec" stroke="#2d6a5a" stroke-width="2.5"/>
+        <path d="M20 40 Q18 18 34 28" fill="#e4f1ec" stroke="#2d6a5a" stroke-width="2.5" stroke-linejoin="round"/>
+        <path d="M80 40 Q82 18 66 28" fill="#e4f1ec" stroke="#2d6a5a" stroke-width="2.5" stroke-linejoin="round"/>
+        <circle cx="34" cy="56" r="4.5" fill="#ffd3d3" opacity=".7"/>
+        <circle cx="66" cy="56" r="4.5" fill="#ffd3d3" opacity=".7"/>
+        ${eyeL}${eyeR}${mouth}
+      `;
+      petText.textContent = m.text;
+    }
+
+    // График давления и головной боли
+    function renderChart() {
+      const svg = document.getElementById('chartSvg');
+      if (!svg) return;
+      const data = getPeriodHealth()
+        .filter(h => typeof h.atmoHpa === 'number' || typeof h.head === 'number')
+        .slice(0, 60)
+        .reverse();
+
+      if (data.length < 2) {
+        svg.innerHTML = `<text x="180" y="95" text-anchor="middle" font-size="13" fill="var(--muted)">Нужно минимум 2 записи</text>`;
+      } else {
+        const W = 360, H = 180, padL = 44, padR = 38, padT = 14, padB = 30;
+        const plotW = W - padL - padR, plotH = H - padT - padB;
+
+        const pres = data.map(d => d.atmoHpa).filter(v => typeof v === 'number');
+        const pMin = pres.length ? Math.min(...pres) - 3 : 980;
+        const pMax = pres.length ? Math.max(...pres) + 3 : 1020;
+        const n = data.length;
+
+        const x = i => padL + (n === 1 ? plotW / 2 : (i / (n - 1)) * plotW);
+        const yP = v => padT + plotH - ((v - pMin) / (pMax - pMin || 1)) * plotH;
+        const yH = v => padT + plotH - (v / 10) * plotH;
+
+        let html = '';
+        for (let g = 0; g <= 4; g++) {
+          const yy = padT + (g / 4) * plotH;
+          html += `<line x1="${padL}" y1="${yy}" x2="${W - padR}" y2="${yy}" stroke="var(--border)" stroke-width="1" />`;
+          const pv = pMax - (g / 4) * (pMax - pMin);
+          html += `<text x="${padL - 6}" y="${yy + 3}" text-anchor="end" font-size="9" fill="var(--muted)">${Math.round(pv)}</text>`;
+          html += `<text x="${W - padR + 6}" y="${yy + 3}" font-size="9" fill="var(--muted)">${10 - g * 2.5}</text>`;
+        }
+
+        const barW = Math.max(4, plotW / n * 0.45);
+        data.forEach((d, i) => {
+          if (d.head === null || d.head === undefined) return;
+          const bx = x(i) - barW / 2;
+          const by = yH(d.head);
+          const bh = padT + plotH - by;
+          const color = d.head >= 5 ? '#b43b3b' : '#e7b5b5';
+          html += `<rect x="${bx}" y="${by}" width="${barW}" height="${Math.max(1, bh)}" rx="2" fill="${color}" opacity=".85"/>`;
+        });
+
+        const pts = data.map((d, i) => (typeof d.atmoHpa === 'number' ? `${x(i)},${yP(d.atmoHpa)}` : null)).filter(Boolean);
+        if (pts.length > 1) {
+          html += `<polyline points="${pts.join(' ')}" fill="none" stroke="#2f7de1" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+        }
+        data.forEach((d, i) => {
+          if (typeof d.atmoHpa !== 'number') return;
+          html += `<circle cx="${x(i)}" cy="${yP(d.atmoHpa)}" r="2.5" fill="#2f7de1"/>`;
+        });
+
+        const step = Math.max(1, Math.ceil(n / 5));
+        data.forEach((d, i) => {
+          if (i % step !== 0 && i !== n - 1) return;
+          const m = (d.date || '').match(/\d{1,2}\.\d{1,2}/);
+          const label = m ? m[0] : '';
+          html += `<text x="${x(i)}" y="${H - 8}" text-anchor="middle" font-size="9" fill="var(--muted)">${label}</text>`;
+        });
+
+        svg.innerHTML = html;
+      }
+
+      const withBoth = getPeriodHealth().filter(h => typeof h.atmoHpa === 'number' && typeof h.head === 'number');
+      const high = withBoth.filter(h => h.head >= 5).map(h => h.atmoHpa);
+      const low = withBoth.filter(h => h.head < 5).map(h => h.atmoHpa);
+      const avg = a => a.length ? a.reduce((s, v) => s + v, 0) / a.length : null;
+      const corrBox = document.getElementById('corrBox');
+      if (high.length && low.length) {
+        const ah = avg(high), al = avg(low);
+        const diff = ah - al;
+        corrBox.innerHTML =
+          `При головной боли <b>≥5/10</b>: среднее давление <b>${ah.toFixed(0)} гПа</b> (${high.length} зап.)<br>` +
+          `При головной боли <b>&lt;5/10</b>: <b>${al.toFixed(0)} гПа</b> (${low.length} зап.)<br>` +
+          `Разница: <b>${diff > 0 ? '+' : ''}${diff.toFixed(0)} гПа</b> ` +
+          (Math.abs(diff) >= 5 ? '— похоже, давление влияет.' : '— пока слабая связь, накопите больше записей.');
+      } else {
+        corrBox.textContent = 'Пока мало данных для корреляции — добавьте записи с давлением и головной болью.';
+      }
+    }
+
     function render() {
       document.documentElement.dataset.theme = state.theme || '';
       dateLabel.textContent = new Date().toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' });
@@ -585,35 +681,45 @@ LEKARNA IBALGIN 119.00"></textarea>
       document.getElementById('ml-other').textContent = d.other || 0;
 
       renderWheel();
+      renderPet();
       document.querySelectorAll('[data-gut]').forEach(b => b.classList.toggle('active', state.gut.includes(b.dataset.gut)));
 
-      const spend = state.expenses.filter(e => !e.skip).reduce((a, b) => a + (b.amount || 0), 0);
       const lastH = state.health[0];
       sumWater.textContent = `${sumMl} мл`;
       sumHead.textContent = lastH && lastH.head ? `${lastH.head}/10` : 'Не болит';
-      sumBp.textContent = lastH ? lastH.bp : '—';
+      sumBp.textContent = state.atmoHpa ? `${state.atmoHpa} гПа` : '—';
       sumEmo.textContent = state.emotion ? `${state.emotion}${state.nuance ? ' · ' + state.nuance : ''}` : '—';
       sumGut.textContent = state.gut.length ? state.gut.join(', ') : (lastH && lastH.gut.length ? lastH.gut.join(', ') : '—');
-      sumSpend.textContent = `${spend.toFixed(2)} Kč`;
 
-      expenseList.innerHTML = state.expenses.slice(0, 30).map(e =>
-        `<div class="list-item ${e.skip ? 'skip' : ''}">
-          <div><b>${e.cat}</b> · ${e.title} <span class="muted">${e.date}</span></div>
-          <div style="display:flex;align-items:center;gap:6px;white-space:nowrap">
-            <b>${e.skip ? 'тара' : (e.amount || 0).toFixed(2) + ' Kč'}</b>
-            <button class="pill-btn ghost" onclick="delExpense(${e.id})">✕</button>
+      // период
+      document.querySelectorAll('.period-btn').forEach(b =>
+        b.classList.toggle('active', Number(b.dataset.days) === (state.periodDays || 30))
+      );
+
+      const periodList = getPeriodHealth();
+      const avgPres = (() => {
+        const arr = periodList.map(h => h.atmoHpa).filter(v => typeof v === 'number');
+        return arr.length ? arr.reduce((s, v) => s + v, 0) / arr.length : null;
+      })();
+      healthHistory.innerHTML = periodList.slice(0, 25).map(h => {
+        const lowFlag = (typeof h.head === 'number' && h.head >= 5 && typeof h.atmoHpa === 'number' && avgPres !== null && h.atmoHpa < avgPres - 3);
+        return `<div class="list-item">
+          <div><b>${h.emotion}</b> ${h.nuance ? '· ' + h.nuance : ''} <span class="muted">${h.date}</span>
+            <div class="muted">ЖКТ: ${h.gut.join(', ') || '—'}</div>
+            ${lowFlag ? '<div class="flag-low">↓ давление · голова</div>' : ''}
           </div>
-        </div>`
-      ).join('') || '<div class="muted">Пока нет трат</div>';
+          <div style="text-align:right;white-space:nowrap">
+            <div>${h.atmoHpa ? h.atmoHpa + ' гПа' : '—'}</div>
+            <div class="muted">${h.head !== null ? 'Голова ' + h.head : ''}</div>
+          </div>
+        </div>`;
+      }).join('') || '<div class="muted">За этот период записей нет</div>';
 
-      healthHistory.innerHTML = state.health.slice(0, 25).map(h =>
-        `<div class="list-item">
-          <div><b>${h.emotion}</b> ${h.nuance ? '· ' + h.nuance : ''} <span class="muted">${h.date}</span><div class="muted">ЖКТ: ${h.gut.join(', ') || '—'}</div></div>
-          <div style="text-align:right;white-space:nowrap"><div>${h.bp}</div><div class="muted">${h.head !== null ? 'Голова ' + h.head : ''}</div></div>
-        </div>`
-      ).join('') || '<div class="muted">Записей пока нет</div>';
+      renderChart();
     }
+
     render();
+    loadAtmo(false);
   </script>
 </body>
 </html>
