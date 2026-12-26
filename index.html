@@ -536,4 +536,197 @@
 
     // Зверёк-тамагочи
     const PET_MOODS = {
-      neutral: { eyes: 'open', mouth
+      neutral: { eyes: 'open', mouth: 'smile', cls: '', text: 'Я твой зверёк. Пей воду и записывай чувства.' },
+      happy: { eyes: 'open', mouth: 'bigSmile', cls: 'happy', text: 'Ура! Ты молодец. Я рад вместе с тобой.' },
+      calm: { eyes: 'open', mouth: 'smile', cls: '', text: 'Спокойствие — это тоже хорошо. Дыши ровно.' },
+      sad: { eyes: 'open', mouth: 'sad', cls: 'sad', text: 'Грустно? Я рядом. Можно просто побыть так.' },
+      anxious: { eyes: 'open', mouth: 'wavy', cls: 'anxious', text: 'Тревожно? Давай медленно выдохнем вместе.' },
+      angry: { eyes: 'open', mouth: 'flat', cls: 'angry', text: 'Злость — тоже сигнал. Хочешь, запишем её?' },
+      tired: { eyes: 'half', mouth: 'flat', cls: 'sad', text: 'Ты устал(а). Вода и отдых сейчас важнее всего.' }
+    };
+    function moodFromState() {
+      if (state.emotion === 'Радость') return 'happy';
+      if (state.emotion === 'Спокойствие') return 'calm';
+      if (state.emotion === 'Грусть') return 'sad';
+      if (state.emotion === 'Тревога') return 'anxious';
+      if (state.emotion === 'Злость') return 'angry';
+      if (state.emotion === 'Усталость') return 'tired';
+      return 'neutral';
+    }
+    function renderPet() {
+      const moodKey = moodFromState();
+      const m = PET_MOODS[moodKey];
+      const svg = document.getElementById('petSvg');
+      const eyeL = m.eyes === 'half'
+        ? '<path d="M35 45 q6 3 12 0" stroke="#22201d" stroke-width="3" fill="none" stroke-linecap="round"/>'
+        : '<circle cx="41" cy="45" r="4" fill="#22201d"/>';
+      const eyeR = m.eyes === 'half'
+        ? '<path d="M53 45 q6 3 12 0" stroke="#22201d" stroke-width="3" fill="none" stroke-linecap="round"/>'
+        : '<circle cx="59" cy="45" r="4" fill="#22201d"/>';
+      let mouth = '';
+      if (m.mouth === 'smile') mouth = '<path d="M42 60 q8 6 16 0" stroke="#22201d" stroke-width="3" fill="none" stroke-linecap="round"/>';
+      else if (m.mouth === 'bigSmile') mouth = '<path d="M38 58 q12 10 24 0" stroke="#22201d" stroke-width="3" fill="none" stroke-linecap="round"/>';
+      else if (m.mouth === 'sad') mouth = '<path d="M42 64 q8 -6 16 0" stroke="#22201d" stroke-width="3" fill="none" stroke-linecap="round"/>';
+      else if (m.mouth === 'flat') mouth = '<line x1="42" y1="62" x2="58" y2="62" stroke="#22201d" stroke-width="3" stroke-linecap="round"/>';
+      else if (m.mouth === 'wavy') mouth = '<path d="M40 62 q5 -4 10 0 t10 0" stroke="#22201d" stroke-width="3" fill="none" stroke-linecap="round"/>';
+      svg.className = 'pet-svg ' + m.cls;
+      svg.innerHTML = `
+        <ellipse cx="50" cy="62" rx="34" ry="30" fill="#e4f1ec" stroke="#2d6a5a" stroke-width="2.5"/>
+        <path d="M20 40 Q18 18 34 28" fill="#e4f1ec" stroke="#2d6a5a" stroke-width="2.5" stroke-linejoin="round"/>
+        <path d="M80 40 Q82 18 66 28" fill="#e4f1ec" stroke="#2d6a5a" stroke-width="2.5" stroke-linejoin="round"/>
+        <circle cx="34" cy="56" r="4.5" fill="#ffd3d3" opacity=".7"/>
+        <circle cx="66" cy="56" r="4.5" fill="#ffd3d3" opacity=".7"/>
+        ${eyeL}${eyeR}${mouth}
+      `;
+      petText.textContent = m.text;
+    }
+
+    // График давления и головной боли
+    function renderChart() {
+      const svg = document.getElementById('chartSvg');
+      if (!svg) return;
+      const data = getPeriodHealth()
+        .filter(h => typeof h.atmoHpa === 'number' || typeof h.head === 'number')
+        .slice(0, 60)
+        .reverse();
+
+      if (data.length < 2) {
+        svg.innerHTML = `<text x="180" y="95" text-anchor="middle" font-size="13" fill="var(--muted)">Нужно минимум 2 записи</text>`;
+      } else {
+        const W = 360, H = 180, padL = 44, padR = 38, padT = 14, padB = 30;
+        const plotW = W - padL - padR, plotH = H - padT - padB;
+
+        const pres = data.map(d => d.atmoHpa).filter(v => typeof v === 'number');
+        const pMin = pres.length ? Math.min(...pres) - 3 : 980;
+        const pMax = pres.length ? Math.max(...pres) + 3 : 1020;
+        const n = data.length;
+
+        const x = i => padL + (n === 1 ? plotW / 2 : (i / (n - 1)) * plotW);
+        const yP = v => padT + plotH - ((v - pMin) / (pMax - pMin || 1)) * plotH;
+        const yH = v => padT + plotH - (v / 10) * plotH;
+
+        let html = '';
+        for (let g = 0; g <= 4; g++) {
+          const yy = padT + (g / 4) * plotH;
+          html += `<line x1="${padL}" y1="${yy}" x2="${W - padR}" y2="${yy}" stroke="var(--border)" stroke-width="1" />`;
+          const pv = pMax - (g / 4) * (pMax - pMin);
+          html += `<text x="${padL - 6}" y="${yy + 3}" text-anchor="end" font-size="9" fill="var(--muted)">${Math.round(pv)}</text>`;
+          html += `<text x="${W - padR + 6}" y="${yy + 3}" font-size="9" fill="var(--muted)">${10 - g * 2.5}</text>`;
+        }
+
+        const barW = Math.max(4, plotW / n * 0.45);
+        data.forEach((d, i) => {
+          if (d.head === null || d.head === undefined) return;
+          const bx = x(i) - barW / 2;
+          const by = yH(d.head);
+          const bh = padT + plotH - by;
+          const color = d.head >= 5 ? '#b43b3b' : '#e7b5b5';
+          html += `<rect x="${bx}" y="${by}" width="${barW}" height="${Math.max(1, bh)}" rx="2" fill="${color}" opacity=".85"/>`;
+        });
+
+        const pts = data.map((d, i) => (typeof d.atmoHpa === 'number' ? `${x(i)},${yP(d.atmoHpa)}` : null)).filter(Boolean);
+        if (pts.length > 1) {
+          html += `<polyline points="${pts.join(' ')}" fill="none" stroke="#2f7de1" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+        }
+        data.forEach((d, i) => {
+          if (typeof d.atmoHpa !== 'number') return;
+          html += `<circle cx="${x(i)}" cy="${yP(d.atmoHpa)}" r="2.5" fill="#2f7de1"/>`;
+        });
+
+        const step = Math.max(1, Math.ceil(n / 5));
+        data.forEach((d, i) => {
+          if (i % step !== 0 && i !== n - 1) return;
+          const m = (d.date || '').match(/\d{1,2}\.\d{1,2}/);
+          const label = m ? m[0] : '';
+          html += `<text x="${x(i)}" y="${H - 8}" text-anchor="middle" font-size="9" fill="var(--muted)">${label}</text>`;
+        });
+
+        svg.innerHTML = html;
+      }
+
+      const withBoth = getPeriodHealth().filter(h => typeof h.atmoHpa === 'number' && typeof h.head === 'number');
+      const high = withBoth.filter(h => h.head >= 5).map(h => h.atmoHpa);
+      const low = withBoth.filter(h => h.head < 5).map(h => h.atmoHpa);
+      const avg = a => a.length ? a.reduce((s, v) => s + v, 0) / a.length : null;
+      const corrBox = document.getElementById('corrBox');
+      if (high.length && low.length) {
+        const ah = avg(high), al = avg(low);
+        const diff = ah - al;
+        corrBox.innerHTML =
+          `При головной боли <b>≥5/10</b>: среднее давление <b>${ah.toFixed(0)} гПа</b> (${high.length} зап.)<br>` +
+          `При головной боли <b>&lt;5/10</b>: <b>${al.toFixed(0)} гПа</b> (${low.length} зап.)<br>` +
+          `Разница: <b>${diff > 0 ? '+' : ''}${diff.toFixed(0)} гПа</b> ` +
+          (Math.abs(diff) >= 5 ? '— похоже, давление влияет.' : '— пока слабая связь, накопите больше записей.');
+      } else {
+        corrBox.textContent = 'Пока мало данных для корреляции — добавьте записи с давлением и головной болью.';
+      }
+    }
+
+    function render() {
+      document.documentElement.dataset.theme = state.theme || '';
+      dateLabel.textContent = new Date().toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' });
+
+      const elapsed = Math.floor((Date.now() - state.filterStart) / 86400000);
+      const left = Math.max(0, 30 - elapsed);
+      filterText.textContent = `Осталось ${left} дн. (из 30)`;
+      filterBar.style.width = `${(left / 30) * 100}%`;
+
+      const d = state.drinks;
+      const sumMl = (d.water || 0) + (d.tea || 0) + (d.coffee || 0) + (d.other || 0);
+      totalMl.textContent = sumMl;
+      waterBar.style.width = `${Math.min(100, (sumMl / 4500) * 100)}%`;
+      document.getElementById('ml-water').textContent = d.water || 0;
+      document.getElementById('ml-tea').textContent = d.tea || 0;
+      document.getElementById('ml-coffee').textContent = d.coffee || 0;
+      document.getElementById('ml-other').textContent = d.other || 0;
+
+      renderWheel();
+      renderPet();
+      document.querySelectorAll('[data-gut]').forEach(b => b.classList.toggle('active', state.gut.includes(b.dataset.gut)));
+
+      const lastH = state.health[0];
+      sumWater.textContent = `${sumMl} мл`;
+      sumHead.textContent = lastH && lastH.head ? `${lastH.head}/10` : 'Не болит';
+      sumBp.textContent = state.atmoHpa ? `${state.atmoHpa} гПа` : '—';
+      sumEmo.textContent = state.emotion ? `${state.emotion}${state.nuance ? ' · ' + state.nuance : ''}` : '—';
+      sumGut.textContent = state.gut.length ? state.gut.join(', ') : (lastH && lastH.gut.length ? lastH.gut.join(', ') : '—');
+
+      document.querySelectorAll('.period-btn').forEach(b =>
+        b.classList.toggle('active', Number(b.dataset.days) === (state.periodDays || 30))
+      );
+
+      const periodList = getPeriodHealth();
+      const avgPres = (() => {
+        const arr = periodList.map(h => h.atmoHpa).filter(v => typeof v === 'number');
+        return arr.length ? arr.reduce((s, v) => s + v, 0) / arr.length : null;
+      })();
+      healthHistory.innerHTML = periodList.slice(0, 25).map(h => {
+        const lowFlag = (typeof h.head === 'number' && h.head >= 5 && typeof h.atmoHpa === 'number' && avgPres !== null && h.atmoHpa < avgPres - 3);
+        return `<div class="list-item">
+          <div><b>${h.emotion}</b> ${h.nuance ? '· ' + h.nuance : ''} <span class="muted">${h.date}</span>
+            <div class="muted">ЖКТ: ${h.gut.join(', ') || '—'}</div>
+            ${lowFlag ? '<div class="flag-low">↓ давление · голова</div>' : ''}
+          </div>
+          <div style="text-align:right;white-space:nowrap">
+            <div>${h.atmoHpa ? h.atmoHpa + ' гПа' : '—'}</div>
+            <div class="muted">${h.head !== null ? 'Голова ' + h.head : ''}</div>
+          </div>
+        </div>`;
+      }).join('') || '<div class="muted">За этот период записей нет</div>';
+
+      renderChart();
+    }
+
+    render();
+    loadAtmo(false);
+  </script>
+
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
